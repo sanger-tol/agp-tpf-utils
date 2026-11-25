@@ -184,21 +184,21 @@ ilLyoCler1-pretext-to-tpf.2.primary
               1,000  HAP1_SCAFFOLD_1838
          33,273,729  bp total
 
-ilLyoCler1-pretext-to-tpf.2.haplotigs
-            817,140  bp sequence (minus gaps)
-    n = 10
-            243,133  H_1
-                ...  ...
-             21,279  H_10
-            817,140  bp total
-
-ilLyoCler1-pretext-to-tpf.2.haplotigs
+HAP2
         250,658,955  bp sequence (minus gaps)
     n = 5040
           4,961,150  HAP2_SCAFFOLD_1
                 ...  ...
               1,000  HAP2_SCAFFOLD_5041
         250,658,955  bp total
+
+Haplotig
+            817,140  bp sequence (minus gaps)
+    n = 10
+            243,133  H_1
+                ...  ...
+             21,279  H_10
+            817,140  bp total
 
 Curation made 30 cuts in contigs, 131 breaks at gaps and 235 joins
 Assembly placed in chromosomes = 43.9%

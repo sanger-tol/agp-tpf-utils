@@ -8,7 +8,7 @@ from shutil import which
 import click
 
 from tola.assembly.assembly import Assembly
-from tola.assembly.assembly_set import AssemblySet
+from tola.assembly.assembly_set import AssemblySet, AssemblySetError
 from tola.assembly.build_assembly import BuildAssembly
 from tola.assembly.file_writers import (
     write_assemblies,
@@ -456,6 +456,10 @@ def name_assemblies(
     # has been curated. One of the painted chromosomes in the curated
     # haplotype has been tagged with 'Primary'
     if asm_dict.get("Primary"):
+        if None in asm_dict:
+            msg = "Both 'Primary' and None keys present"
+            raise AssemblySetError(msg)
+
         # <ToLID>.1.primary.curated.fa    <- Sequence from "Hap1" tagged scaffolds
         # <ToLID>.1.primary.chromosome.list.csv
         # <ToLID>.1.haplotigs.curated.fa  <- Sequence from "Hap2" tagged scaffolds
@@ -463,14 +467,14 @@ def name_assemblies(
         for asm_key, asm in asm_dict.items():
             if asm_key == "Primary":
                 asm.name = f"{root}.{version}.primary"
-            elif asm.curated:
+            elif asm.curated or re.fullmatch(r"hap(lotig|\d+)", asm_key, re.IGNORECASE):  # ty: ignore[no-matching-overload]
                 other_asm.append(asm)
                 continue
             else:
-                asm.name = f"{root}.{version}.{asm_key.lower()}s"  # ty: ignore[unresolved-attribute]
+                asm.name = f"{root}.{version}.{asm_key.lower()}s"  # ty: ignore[missing-union-attribute]
             ret_asm[asm_key] = asm
         if other_asm:
-            # Join the other haplotypes in the other assemblies for an
+            # Join the other haplotypes in the other assemblies for a
             # 'haplotigs' alternate assembly file
             htigs = merge_assemblies(other_asm)
             htigs.curated = True
@@ -510,9 +514,9 @@ def name_assemblies(
         # <ToLID>.hap2.1.primary.chromosome.list.csv
         for asm_key, asm in asm_dict.items():
             if asm.curated:
-                asm.name = f"{root}.{asm_key.lower()}.{version}.primary"  # ty: ignore[unresolved-attribute]
+                asm.name = f"{root}.{asm_key.lower()}.{version}.primary"  # ty: ignore[missing-union-attribute]
             else:
-                asm.name = f"{root}.{version}.{asm_key.lower()}s"  # ty: ignore[unresolved-attribute]
+                asm.name = f"{root}.{version}.{asm_key.lower()}s"  # ty: ignore[missing-union-attribute]
             ret_asm[asm_key] = asm
 
     return ret_asm
