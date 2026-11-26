@@ -2,6 +2,7 @@ import logging
 import os
 import re
 import sys
+from os import mkdir
 from pathlib import Path
 from shutil import which
 
@@ -97,9 +98,12 @@ class PretextToAsm(click.Command):
         {bd("Singleton")} is used to flag autosomes which were not found in
       any other haplotype.
 
+        {bd("Species1")}, {bd("Species2")} {it("etc...")} can be used to tag
+      multiple species annotated within the same map.
+
         {bd("Unloc")} tagged scaffolds receive names '{it("CHR")}_unloc_1'
-      to '{it("CHR")}_unloc_{it("n")}', added to the end of their
-      chromosome and sorted and numbered from longest to
+      to '{it("CHR")}_unloc_{it("n")}', are appended to the end of their
+      chromosome, and are sorted and numbered from longest to
       shortest.
 
       {ul("Haplotypes")}
@@ -340,7 +344,7 @@ def cli(
     build_asm.remap_to_input_assembly(prtxt_asm, input_asm)
 
     try:
-        out_assemblies = (
+        out_sas = (
             build_asm.assembly_with_scaffolds_in_map_order()
             if keep_map_order
             else build_asm.assemblies_with_scaffolds_fused()
@@ -362,46 +366,64 @@ def cli(
 
     stats = build_asm.assembly_stats
     if output_file:
-        out_fmt, out_dir, out_root, asm_version, suffix, gz_flag = parse_output_file(
+        out_fmt, out_root, out_name, asm_version, suffix, gz_flag = parse_output_file(
             output_file, gz=auto_find_yaml
         )
-        out_template = out_dir / f"{out_root}.{asm_version}"
-        write_info_yaml(out_template, stats, out_assemblies, clobber)
+        for species_tag, out_assemblies in out_sas.items():
+            if species_tag in (None, "Species1"):
+                out_dir = out_root
+                species_name = out_name
+                out_template = out_dir / f"{out_name}.{asm_version}"
+            else:
+                out_dir = out_root / species_tag
+                if not out_dir.exists():
+                    mkdir(out_dir)
+                species_name = f"{out_name}_{species_tag}"
+                out_template = out_dir / f"{species_name}.{asm_version}"
+            write_info_yaml(out_template, stats, out_assemblies, clobber)
 
-        # Rename assemblies for output files
-        out_assemblies = name_assemblies(
-            out_assemblies, out_root, asm_version, default_asm_name
-        )
+            # Rename assemblies for output files
+            out_assemblies = name_assemblies(
+                out_assemblies, species_name, asm_version, default_asm_name
+            )
 
-        curated_asm_files = write_assemblies(
-            fai_coll, out_fmt, out_dir, suffix, out_assemblies, clobber
-        )
-        write_chr_report_csv(out_template, stats, out_assemblies, clobber)
-        if draft_yaml and fai_coll:
-            try:
-                write_chr_tsv_files(out_dir, stats, out_assemblies, clobber, gz_flag)
-                write_assembly_stats(draft_yaml, curated_asm_files, clobber)
-                write_sum_chrs(out_dir, stats, out_assemblies, clobber)
-            except GfaStatsError as ge:
-                for msg in ge.args:
-                    log.warning(msg)
-                sys.exit("Error running gfastats")
-            except AssemblyYamlError as ye:
-                for msg in ye.args:
-                    log.warning(msg)
-                sys.exit(f"Error using draft assembly YAML: '{draft_yaml.file}'")
-        else:
-            write_chr_csv_files(out_dir, stats, out_assemblies, clobber, gz_flag)
+            curated_asm_files = write_assemblies(
+                fai_coll, out_fmt, out_dir, suffix, out_assemblies, clobber
+            )
+            write_chr_report_csv(out_template, stats, out_assemblies, clobber)
+            if draft_yaml and fai_coll:
+                try:
+                    write_chr_tsv_files(
+                        out_dir, stats, out_assemblies, clobber, gz_flag
+                    )
+                    write_assembly_stats(draft_yaml, curated_asm_files, clobber)
+                    write_sum_chrs(out_dir, stats, out_assemblies, clobber)
+                except GfaStatsError as ge:
+                    for msg in ge.args:
+                        log.warning(msg)
+                    sys.exit("Error running gfastats")
+                except AssemblyYamlError as ye:
+                    for msg in ye.args:
+                        log.warning(msg)
+                    sys.exit(f"Error using draft assembly YAML: '{draft_yaml.file}'")
+            else:
+                write_chr_csv_files(out_dir, stats, out_assemblies, clobber, gz_flag)
 
     else:
-        for asm in out_assemblies.values():
-            write_assembly(fai_coll, asm, None, None, clobber)
+        for out_assemblies in out_sas.values():
+            for asm in out_assemblies.values():
+                write_assembly(fai_coll, asm, None, None, clobber)
 
-    for asm_key, out_asm in out_assemblies.items():
-        stats.log_assembly_chromosomes(asm_key, out_asm)
+    for species_tag, out_assemblies in out_sas.items():
+        if species_tag is not None:
+            log.info(f"\nSPECIES: {species_tag}")
+        for asm_key, out_asm in out_assemblies.items():
+            stats.log_assembly_chromosomes(species_tag, asm_key, out_asm)
+
     log.info("")
     stats.log_curation_stats()
-    stats.log_sanity_checks(out_assemblies)
+    stats.log_sanity_checks(out_sas)
+
     if logfile:
         click.echo(f"  Log saved: '{logfile}'", err=True)
 

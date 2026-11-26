@@ -3,11 +3,12 @@ import pytest
 from tola.assembly.fragment import Fragment
 from tola.assembly.gap import Gap
 from tola.assembly.overlap_result import OverlapResult
+from tola.assembly.scaffold import Scaffold
 
 from .utils import strip_leading_spaces
 
 
-def example_overlap_result():
+def example_overlap_result() -> OverlapResult:
     return OverlapResult(
         name="T1",
         bait=Fragment(name="chr_X", start=101_001, end=134_500, strand=-1),
@@ -70,7 +71,7 @@ def test_manipulations():
     with pytest.raises(NotImplementedError):
         o1.reverse()
     with pytest.raises(NotImplementedError):
-        o1.append_scaffold()
+        o1.append_scaffold(Scaffold("fox"))
 
     o1.discard_start()
     assert len(o1.rows) == 3

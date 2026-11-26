@@ -15,6 +15,7 @@ class Scaffold:
         *,
         tag: str | None = None,
         haplotype: str | None = None,
+        species_tag: str | None = None,
         rank: int = 0,
         original_name: str | None = None,
         original_tags: set[str] | None = None,
@@ -30,6 +31,7 @@ class Scaffold:
             self.rows = []
         self.tag = tag
         self.haplotype = haplotype
+        self.species_tag = species_tag
         self.rank: int = rank
         self.original_name = original_name
         self.original_tags = original_tags
@@ -47,6 +49,7 @@ class Scaffold:
             self.name,
             tag=self.tag,
             haplotype=self.haplotype,
+            species_tag=self.species_tag,
             rank=self.rank,
             original_name=self.__original_name,
             original_tags=self.original_tags,
@@ -174,7 +177,7 @@ class Scaffold:
             new.rows[i] = frag.reverse()
         return new
 
-    def append_scaffold(self, othr, gap=None):
+    def append_scaffold(self, othr, gap=None) -> None:
         # Add a gap if it is not the first row
         if gap and self.rows:
             self.add_row(gap)

@@ -1,16 +1,22 @@
 import csv
 import io
 import logging
-from typing import TypeAlias
 
 from tola.assembly.assembly import Assembly
-from tola.assembly.assembly_set import AssemblySet
+from tola.assembly.assembly_set import (
+    AssemblySet,
+    CombinedAssemblySet,
+    SpeciesAssemblySet,
+)
 from tola.assembly.scaffold import Scaffold
 
 log = logging.getLogger(__name__)
 
 
-RankedNameLengths: TypeAlias = dict[int, dict[str, int]]
+class RankedNameLengths(dict[int, dict[str, int]]):
+    """
+    A `dict` of scaffold ranks to `dict`s of scaffold names to lengths.
+    """
 
 
 class AssemblyStatsError(Exception):
@@ -90,7 +96,7 @@ class AssemblyStats:
                     "manual_joins": len((junc_set - input_asm_set) & total_joins),
                 }
 
-    def __build_length_stats(self, output_assemblies: AssemblySet):
+    def __build_length_stats(self, output_assemblies: CombinedAssemblySet):
         input_asm_length = self.input_assembly.fragments_length
 
         # Calculate the number of breaks and joins made per Gbp of the input assembly
@@ -100,8 +106,8 @@ class AssemblyStats:
 
         # Calculate the percentage of the assembly that was placed in chromosomes
         rank_1_and_2_length = 0
-        for hap, asm in output_assemblies.items():
-            ranked_scffld_lengths = self.get_assembly_scaffold_lengths(hap, asm)
+        for spec_hap, asm in output_assemblies.items():
+            ranked_scffld_lengths = self.get_assembly_scaffold_lengths(*spec_hap, asm)
             for rank in (1, 2):
                 if scffld_lengths := ranked_scffld_lengths.get(rank):
                     rank_1_and_2_length += sum(scffld_lengths.values())
@@ -132,7 +138,7 @@ class AssemblyStats:
     def build_assembly_scaffold_lengths(self, asm: Assembly) -> RankedNameLengths:
         ranked_scaffolds = self.ranked_scaffolds(asm)
 
-        ranked_names_lengths = {}
+        ranked_names_lengths = RankedNameLengths()
         for rank, scaffolds in ranked_scaffolds.items():
             name_length = {}
 
@@ -153,16 +159,18 @@ class AssemblyStats:
 
             ranked_names_lengths[rank] = name_length
 
-        return ranked_names_lengths  # ty: ignore[invalid-return-type]
+        return ranked_names_lengths
 
     def get_assembly_scaffold_lengths(
         self,
+        species_key: str | None,
         asm_key: str | None,
         asm: Assembly,
     ) -> RankedNameLengths:
-        scaff_lengths = self.assembly_scaffold_lengths.get(asm_key)
+        key_tuple = species_key, asm_key
+        scaff_lengths = self.assembly_scaffold_lengths.get(key_tuple)
         if not scaff_lengths:
-            scaff_lengths = self.assembly_scaffold_lengths[asm_key] = (
+            scaff_lengths = self.assembly_scaffold_lengths[key_tuple] = (
                 self.build_assembly_scaffold_lengths(asm)
             )
         return scaff_lengths
@@ -285,7 +293,7 @@ class AssemblyStats:
 
         return csv_str.getvalue() if csv_str.tell() > head_pos else None
 
-    def sum_chrs_report(self, asm_key: str | None, asm: Assembly) -> str | None:
+    def sum_chrs_report(self, asm: Assembly) -> str | None:
         """
         Produces a report of the first / primary assembly like:
         ```
@@ -354,10 +362,14 @@ class AssemblyStats:
 
         return out.getvalue()
 
-    def log_assembly_chromosomes(self, asm_key: str | None, asm: Assembly):
-        ranked_names_lengths = self.get_assembly_scaffold_lengths(asm_key, asm)
+    def log_assembly_chromosomes(
+        self, species_tag: str | None, asm_key: str | None, asm: Assembly
+    ):
+        ranked_names_lengths = self.get_assembly_scaffold_lengths(
+            species_tag, asm_key, asm
+        )
 
-        log.info(f"\n{asm.name}")
+        log.info(f"\n{asm.name or asm_key or 'Primary'}")
         log.info(f"    {asm.fragments_length:15,d}  bp sequence (minus gaps)")
         is_main = False
         rank_label = {
@@ -408,19 +420,26 @@ class AssemblyStats:
     def log_scaffold_length(self, name, length):
         log.info(f"    {length:15,d}  {name}")
 
-    def log_sanity_checks(self, hap_asm: dict[str | None, Assembly]) -> None:
-        for check in (
-            self.check_consistent_autosome_count,
-            self.check_for_large_haplotigs,
-        ):
-            if msg_list := check(hap_asm):
-                for msg in msg_list:
-                    log.warning(msg)
+    def log_sanity_checks(self, sas: SpeciesAssemblySet) -> None:
+        for species_tag, hap_asm in sas.items():
+            for check in (
+                self.check_consistent_autosome_count,
+                self.check_for_large_haplotigs,
+            ):
+                if msg_list := check(species_tag, hap_asm):
+                    for msg in msg_list:
+                        log.warning(msg)
 
-    def check_consistent_autosome_count(self, hap_asm: AssemblySet) -> list[str] | None:
+    def check_consistent_autosome_count(
+        self,
+        species_tag: str | None,
+        hap_asm: AssemblySet,
+    ) -> list[str] | None:
         chr_counts = {}
         for hap, asm in hap_asm.items():
-            ranked_names_lengths = self.get_assembly_scaffold_lengths(hap, asm)
+            ranked_names_lengths = self.get_assembly_scaffold_lengths(
+                species_tag, hap, asm
+            )
             if autosomes := ranked_names_lengths.get(1):
                 chr_counts[hap or "Primary"] = len(autosomes)
 
@@ -433,7 +452,11 @@ class AssemblyStats:
                 ]
         return None
 
-    def check_for_large_haplotigs(self, hap_asm: AssemblySet) -> list[str] | None:
+    def check_for_large_haplotigs(
+        self,
+        species_tag: str | None,
+        hap_asm: AssemblySet,
+    ) -> list[str] | None:
         htigs = hap_asm.get("Haplotig")
         if not htigs:
             return None
@@ -442,7 +465,9 @@ class AssemblyStats:
         for hap, asm in hap_asm.items():
             if hap == "Haplotig":
                 continue
-            ranked_names_lengths = self.get_assembly_scaffold_lengths(hap, asm)
+            ranked_names_lengths = self.get_assembly_scaffold_lengths(
+                species_tag, hap, asm
+            )
             for rank in (1, 2):
                 if names_lengths := ranked_names_lengths.get(rank):
                     for frags_len in names_lengths.values():
@@ -454,7 +479,9 @@ class AssemblyStats:
             return None
 
         msg_list = []
-        ht_names_lengths = self.get_assembly_scaffold_lengths("Haplotig", htigs)[4]
+        ht_names_lengths = self.get_assembly_scaffold_lengths(
+            species_tag, "Haplotig", htigs
+        )[4]
         for ht in htigs.scaffolds:
             ht_len = ht_names_lengths[ht.name]
             if ht_len > shortest:

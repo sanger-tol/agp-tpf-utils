@@ -185,7 +185,7 @@ def test_no_coord_changes():
 
     ba1 = BuildAssembly(ia1.name, bp_per_texel=100)
     ba1.remap_to_input_assembly(p1, ia1)
-    a2 = ba1.assemblies_with_scaffolds_fused()[None]
+    a2 = ba1.assemblies_with_scaffolds_fused()[None][None]
     assert str(ia1).replace("IndexedAssembly", "Assembly") == str(a2)
 
 

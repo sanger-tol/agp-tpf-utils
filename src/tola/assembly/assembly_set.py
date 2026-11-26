@@ -2,10 +2,8 @@
 Stores a set of assemblies for an organism.
 """
 
-from collections.abc import ItemsView, KeysView, MutableMapping, ValuesView
-
 from tola.assembly.assembly import Assembly
-from tola.assembly.naming_utils import natural_key
+from tola.assembly.naming_utils import ChrNamer, TaggingError, natural_key
 
 
 class AssemblySetError(Exception):
@@ -14,40 +12,23 @@ class AssemblySetError(Exception):
     """
 
 
-class AssemblySet(MutableMapping):
-    def __init__(self, asm_dict: dict[str | None, Assembly] | None = None):
-        self.__asm_dict: dict[str | None, Assembly] = {**asm_dict} if asm_dict else {}
+class AssemblySet(dict[str | None, Assembly]):
+    """
+    A `dict` to hold an `Assembly` for each haplotype in the PretextView map.
+    """
 
-    def __getitem__(self, name: str | None) -> Assembly:
-        return self.__asm_dict[name]
+    __slots__ = "chr_namer"
+    chr_namer: ChrNamer
 
-    def __setitem__(self, name: str | None, asm: Assembly):
-        self.__asm_dict[name] = asm
-
-    def __delitem__(self, name: str | None):
-        del self.__asm_dict[name]
-
-    def __len__(self):
-        return len(self.__asm_dict)
-
-    def __iter__(self):
-        yield from self.__asm_dict
-
-    def items(self) -> ItemsView[str | None, Assembly]:
-        return self.__asm_dict.items()
-
-    def keys(self) -> KeysView[str | None]:
-        return self.__asm_dict.keys()
-
-    def values(self) -> ValuesView[Assembly]:
-        return self.__asm_dict.values()
+    def __init__(self, *args, **kw_args) -> None:
+        super().__init__(*args, **kw_args)
 
     def curated(self) -> dict[str | None, Assembly]:
         """
-        Returns a list of all the curated assemblies
+        Returns a dict of all the curated assemblies
         """
 
-        return {n: asm for n, asm in self.__asm_dict.items() if asm.curated}
+        return {n: asm for n, asm in self.items() if asm.curated}
 
     def main_assembly(self) -> tuple[str | None, Assembly]:
         """
@@ -72,3 +53,68 @@ class AssemblySet(MutableMapping):
         by_name = sorted(curated, key=natural_key)  # ty: ignore[no-matching-overload]
         main = by_name[0]
         return main, curated[main]
+
+
+class CombinedAssemblySet(dict[tuple[str | None, str | None], Assembly]):
+    """
+    A `dict` to hold each `Assembly` from each species in the map combined
+    into one, as required by `AssemblyStats`.
+    """
+
+
+class SpeciesAssemblySet(dict[str | None, AssemblySet]):
+    """
+    A `dict` to hold an `AssemblySet` for each species in the PretextView map.
+    Keys are the strings "Species1", "Species2" *etc…* or `None` when only
+    one species is curated and it is not tagged.
+    """
+
+    def __init__(
+        self,
+        *,
+        species_tags: list[str] | None = None,
+        chr_prefix: str | None = None,
+    ) -> None:
+        all_tags = [None]
+        if species_tags:
+            all_tags.extend(species_tags)
+        super().__init__((tag, AssemblySet()) for tag in all_tags)
+        for asm_set in self.values():
+            asm_set.chr_namer = ChrNamer(chr_prefix=chr_prefix)
+
+    def check_species_tagging(self) -> None:
+        if self.keys() == {None}:
+            return
+        if self[None]:
+            key_list = list(self[None])
+            scaffolds = []
+            for asm in self[None].values():
+                for s in asm.scaffolds:
+                    scaffolds.append(s)
+            msg = (
+                "Untagged scaffolds in Species# tagged map."
+                " Are there any scaffolds without a species"
+                " tag before the first with a Species# tag?"
+                f"\n{key_list = }"
+                f"\n{scaffolds = }"
+            )
+            raise TaggingError(msg)
+
+    @property
+    def main_assembly_set(self) -> AssemblySet:
+        """
+        Returns the "main" species `AssemblySet`, which is either the one
+        tagged "Species1", or the `None` one when none are tagged.
+        """
+        return self.get("Species1", self[None])
+
+    def combined_assembly_set(self) -> CombinedAssemblySet:
+        """
+        Returns a new `AssemblySet` with values composed of all the `Assembly`
+        values found in each species' `AssemblySet`.
+        """
+        combined = CombinedAssemblySet()
+        for species_tag, asm_set in self.items():
+            for name, asm in asm_set.items():
+                combined[species_tag, name] = asm
+        return combined

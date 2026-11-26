@@ -2,7 +2,7 @@ import logging
 import math
 
 from tola.assembly.assembly import Assembly
-from tola.assembly.assembly_set import AssemblySet
+from tola.assembly.assembly_set import AssemblySet, SpeciesAssemblySet
 from tola.assembly.assembly_stats import AssemblyStats
 from tola.assembly.build_utils import FoundFragment, OverhangResolver
 from tola.assembly.fragment import Fragment
@@ -251,6 +251,7 @@ class BuildAssembly(Assembly):
     def add_missing_scaffolds_from_input(self, input_asm: Assembly) -> None:
         scaffold_namer = self.scaffold_namer
         found_frags = self.found_fragments
+        first_species = scaffold_namer.first_species_seen
         for scffld in input_asm.scaffolds:
             new_scffld = None
             last_added_i = None
@@ -278,25 +279,31 @@ class BuildAssembly(Assembly):
                 ):
                     new_scffld.tag = "Contaminant"
                 new_scffld.haplotype = scaffold_namer.current_haplotype
+                new_scffld.species_tag = first_species
                 self.add_scaffold(new_scffld)
 
-    def assembly_with_scaffolds_in_map_order(self) -> AssemblySet:
+    def assembly_with_scaffolds_in_map_order(self) -> SpeciesAssemblySet:
         scaffolds, _ = self.__build_name_and_sort_assemblies()
-        return AssemblySet({None: Assembly("Pretext", scaffolds=scaffolds)})
+        sas = SpeciesAssemblySet()
+        sas[None][None] = Assembly("Pretext", scaffolds=scaffolds)
+        return sas
 
-    def assemblies_with_scaffolds_fused(self) -> AssemblySet:
-        _, assemblies = self.__build_name_and_sort_assemblies()
-        return assemblies
+    def assemblies_with_scaffolds_fused(self) -> SpeciesAssemblySet:
+        _, sas = self.__build_name_and_sort_assemblies()
+        sas.check_species_tagging()
+        return sas
 
     def __build_name_and_sort_assemblies(
         self,
-    ) -> tuple[list[Scaffold], AssemblySet]:
-        chr_namer = ChrNamer(chr_prefix=self.autosome_prefix)
-
+    ) -> tuple[list[Scaffold], SpeciesAssemblySet]:
         scaffolds = self.scaffolds_fused_by_name()
+        sas = SpeciesAssemblySet(
+            species_tags=self.scaffold_namer.species_seen,
+            chr_prefix=self.autosome_prefix,
+        )
 
-        assemblies = AssemblySet()
         for scffld in scaffolds:
+            asm_set = sas[scffld.species_tag]
             curated = True
             hap = None
             if tag := scffld.tag:
@@ -313,7 +320,7 @@ class BuildAssembly(Assembly):
                 curated = False
                 asm_key = "Short"
 
-            new_asm = self.get_or_create_assembly(assemblies, asm_key, curated)
+            new_asm = self.get_or_create_assembly(asm_set, asm_key, curated)
 
             cut_scaffolds: list[Scaffold]
             if self.max_contig_length is not None:
@@ -326,25 +333,27 @@ class BuildAssembly(Assembly):
 
                 if cut_scffld.rank == 1:
                     # Add autosome to the ChrNamer
-                    chr_namer.add_scaffold(asm_key, cut_scffld)
+                    asm_set.chr_namer.add_scaffold(asm_key, cut_scffld)
                 elif cut_scffld.rank == 2:
-                    chr_namer.add_chr_prefix(cut_scffld, hap)
+                    asm_set.chr_namer.add_chr_prefix(cut_scffld, hap)
                 elif hap is not None:
-                    chr_namer.add_haplotype_prefix(cut_scffld, hap)
+                    asm_set.chr_namer.add_haplotype_prefix(cut_scffld, hap)
 
-        # ChrNamer names autosome chromosomes by size
-        chr_namer.name_chromosomes()
+        for asm_set in sas.values():
+            # ChrNamer names autosome chromosomes by size
+            asm_set.chr_namer.name_chromosomes()
 
         # Inject mitochondrial, chloroplast and additional haplotigs
-        self.__add_draft_assembly_components(assemblies)
+        self.__add_draft_assembly_components(sas.main_assembly_set)
 
-        for asm in assemblies.values():
-            # Sort scaffolds by rank and name
-            asm.smart_sort_scaffolds()
+        for asm_set in sas.values():
+            for asm in asm_set.values():
+                # Sort scaffolds by rank and name
+                asm.smart_sort_scaffolds()
 
-        self.assembly_stats.make_stats(assemblies)
+        self.assembly_stats.make_stats(sas.combined_assembly_set())
 
-        return scaffolds, assemblies
+        return scaffolds, sas
 
     def get_or_create_assembly(
         self,
@@ -359,7 +368,7 @@ class BuildAssembly(Assembly):
             src_hap = (
                 self.scaffold_namer.primary_haplotype if name == "Primary" else name
             )
-            asm = Assembly(self.name, curated=curated, source_haplotype=src_hap)
+            asm = Assembly(name or self.name, curated=curated, source_haplotype=src_hap)
             assemblies[name] = asm
 
         return asm

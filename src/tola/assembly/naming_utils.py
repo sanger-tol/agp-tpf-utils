@@ -33,6 +33,8 @@ class ScaffoldNamer:
         self.autosome_prefix = autosome_prefix
         self.current_scaffold_name = None
         self.current_rank = None
+        self.__current_species = None
+        self.__species_seen = {}
         self.current_haplotype = None
         self.haplotig_n = 0
         self.false_dup_n = 0
@@ -53,6 +55,36 @@ class ScaffoldNamer:
         "Singleton",
         "Unloc",
     }
+
+    @property
+    def current_species(self) -> str | None:
+        """
+        The current species, or `None` if no species tags have been
+        encountered.
+        """
+        return self.__current_species
+
+    @current_species.setter
+    def current_species(self, species_tag: str):
+        self.__species_seen[species_tag] = True
+        self.__current_species = species_tag
+
+    @property
+    def species_seen(self) -> list[str] | None:
+        """
+        List of species tags seen in the order they were found in the
+        PretexView assembly.
+        """
+        return list(self.__species_seen) or None
+
+    @property
+    def first_species_seen(self) -> str | None:
+        """
+        Returns the tag of the first species seen in the map
+        """
+        if seen := self.species_seen:
+            return list(seen)[0]
+        return None
 
     def make_scaffold_name(self, scaffold: Scaffold, fragment_tags=None):
         """
@@ -75,6 +107,8 @@ class ScaffoldNamer:
                 self.target_tags = True
             elif tag == "Primary":
                 primary_tag = True
+            elif re.fullmatch(r"Species\d+", tag):
+                self.current_species = tag
             elif re.fullmatch(r"([A-Z]\d*[A-Z]?|[IVX_]+|\d+[A-Z]+)", tag):
                 # This tag looks like a chromosome name, e.g. "X1", "I_II", "2RL"
                 if scaffold_name and tag != scaffold_name:
@@ -176,6 +210,7 @@ class ScaffoldNamer:
 
         scaffold.name = name
         scaffold.haplotype = self.current_haplotype
+        scaffold.species_tag = self.current_species
         scaffold.rank = rank
         scaffold.original_name = original_name
         scaffold.original_tags = scaffold_tags

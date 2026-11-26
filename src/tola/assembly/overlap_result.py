@@ -162,13 +162,13 @@ class OverlapResult(Scaffold):
         self.rows[idx] = new
         return new
 
-    def reverse(self):
+    def reverse(self) -> Scaffold:
         """
         Not implemented - no use case (yet)
         """
         raise NotImplementedError
 
-    def append_scaffold(self):
+    def append_scaffold(self, othr, gap=None) -> None:
         """
         Not implemented - no use case (yet)
         """
