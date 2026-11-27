@@ -370,6 +370,10 @@ def cli(
             output_file, gz=auto_find_yaml
         )
         for species_tag, out_assemblies in out_sas.items():
+            if species_tag is None and not out_assemblies:
+                # Ignore empty `None` AssemblySets
+                continue
+
             if species_tag in (None, "Species1"):
                 out_dir = out_root
                 species_name = out_name
@@ -396,7 +400,8 @@ def cli(
                     write_chr_tsv_files(
                         out_dir, stats, out_assemblies, clobber, gz_flag
                     )
-                    write_assembly_stats(draft_yaml, curated_asm_files, clobber)
+                    if species_tag in (None, "Species1"):
+                        write_assembly_stats(draft_yaml, curated_asm_files, clobber)
                     write_sum_chrs(out_dir, stats, out_assemblies, clobber)
                 except GfaStatsError as ge:
                     for msg in ge.args:

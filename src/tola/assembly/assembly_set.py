@@ -2,6 +2,8 @@
 Stores a set of assemblies for an organism.
 """
 
+from __future__ import annotations
+
 from tola.assembly.assembly import Assembly
 from tola.assembly.naming_utils import ChrNamer, TaggingError, natural_key
 
@@ -23,12 +25,12 @@ class AssemblySet(dict[str | None, Assembly]):
     def __init__(self, *args, **kw_args) -> None:
         super().__init__(*args, **kw_args)
 
-    def curated(self) -> dict[str | None, Assembly]:
+    def curated(self) -> AssemblySet:
         """
         Returns a dict of all the curated assemblies
         """
 
-        return {n: asm for n, asm in self.items() if asm.curated}
+        return AssemblySet((n, asm) for n, asm in self.items() if asm.curated)
 
     def main_assembly(self) -> tuple[str | None, Assembly]:
         """
@@ -58,7 +60,8 @@ class AssemblySet(dict[str | None, Assembly]):
 class CombinedAssemblySet(dict[tuple[str | None, str | None], Assembly]):
     """
     A `dict` to hold each `Assembly` from each species in the map combined
-    into one, as required by `AssemblyStats`.
+    into one, as required by `AssemblyStats`.  Keys are a tuple of `(species,
+    haplotype)`
     """
 
 

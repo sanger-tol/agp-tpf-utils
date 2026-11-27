@@ -50,14 +50,14 @@ class AssemblyStats:
         self.per_assembly_stats = {}
         self.assembly_scaffold_lengths = {}
 
-    def make_stats(self, output_assemblies: AssemblySet):
+    def make_stats(self, output_assemblies: CombinedAssemblySet):
         if not self.input_assembly:
             msg = "Missing input_assembly attribute"
             raise AssemblyStatsError(msg)
         self.__build_junction_stats(output_assemblies)
         self.__build_length_stats(output_assemblies)
 
-    def __build_junction_stats(self, output_assemblies: AssemblySet):
+    def __build_junction_stats(self, output_assemblies: CombinedAssemblySet):
 
         # These stats are going to be wrong if re-curating assemblies with
         # Fragment names beginning with "SUPER_".

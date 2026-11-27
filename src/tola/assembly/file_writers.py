@@ -239,7 +239,7 @@ def write_sum_chrs(
     Writes the `.sum_chrs` file for the main assembly in the set.
     """
     asm_key, asm = out_assemblies.main_assembly()
-    report = stats.sum_chrs_report(asm_key, asm)
+    report = stats.sum_chrs_report(asm)
     sum_file = out_dir / f"{asm.name}.sum_chrs"
     with get_output_filehandle(sum_file, clobber) as sum_fh:
         sum_fh.write(report)
