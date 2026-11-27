@@ -1,0 +1,113 @@
+Pretext resolution = 13,777 bp per texel
+
+Contig:
+        7,289,166  HAP2_SCAFFOLD_2:28559452-35848617(+)
+cut into:
+        7,218,644  HAP2_SCAFFOLD_2:28559452-35778095(+) Cut
+           70,522  HAP2_SCAFFOLD_2:35778096-35848617(+) Cut
+
+Contig:
+       10,330,920  HAP1_SCAFFOLD_1:28389874-38720793(+)
+cut into:
+       10,281,329  HAP1_SCAFFOLD_1:28389874-38671202(+) Cut HAP1 Species1
+           49,591  HAP1_SCAFFOLD_1:38671203-38720793(+) Cut
+
+Contig:
+        6,222,000  HAP2_SCAFFOLD_3:28039846-34261845(+)
+cut into:
+        6,167,706  HAP2_SCAFFOLD_3:28039846-34207551(+) Cut HAP1
+           54,294  HAP2_SCAFFOLD_3:34207552-34261845(+) Cut
+
+
+SPECIES: Species1
+
+idChiSpeb1-pretext-to-tpf.hap1.1.primary
+        180,305,279  bp sequence (minus gaps)
+  Autosomes:
+    n = 4
+         56,060,447  SUPER_1_HAP1
+                ...  ...
+         19,361,123  SUPER_4_HAP1
+        180,282,690  bp total
+  Unplaced:
+    n = 3
+             11,589  HAP1_SCAFFOLD_334
+             10,000  HAP1_SCAFFOLD_339
+              1,000  HAP1_SCAFFOLD_345
+             22,589  bp total
+
+idChiSpeb1-pretext-to-tpf.hap2.1.primary
+        180,655,768  bp sequence (minus gaps)
+  Autosomes:
+    n = 4
+         56,393,986  SUPER_1_HAP2
+                ...  ...
+         19,175,106  SUPER_4_HAP2
+        180,643,688  bp total
+  Unplaced:
+    n = 2
+             10,080  HAP2_SCAFFOLD_183
+              2,000  HAP2_SCAFFOLD_184
+             12,080  bp total
+
+SPECIES: Species2
+
+idChiSpeb1-pretext-to-tpf_Species2.hap1.1.primary
+         25,741,465  bp sequence (minus gaps)
+  Autosomes:
+    n = 10
+          2,622,000  SUPER_1_HAP1
+                ...  ...
+          1,009,286  SUPER_10_HAP1
+         19,333,198  bp total
+  Unplaced:
+    n = 155
+            203,009  HAP1_SCAFFOLD_35
+                ...  ...
+              7,351  HAP1_SCAFFOLD_343
+          6,408,267  bp total
+
+idChiSpeb1-pretext-to-tpf_Species2.hap2.1.primary
+         23,226,923  bp sequence (minus gaps)
+  Autosomes:
+    n = 10
+          2,568,444  SUPER_2_HAP2
+                ...  ...
+            840,893  SUPER_10_HAP2
+         18,668,003  bp total
+  Unplaced:
+    n = 89
+            269,590  HAP2_SCAFFOLD_27
+                ...  ...
+             11,342  HAP2_SCAFFOLD_182
+          4,558,920  bp total
+
+idChiSpeb1-pretext-to-tpf_Species2.hap3.1.primary
+         19,604,499  bp sequence (minus gaps)
+  Autosomes:
+    n = 10
+          2,671,706  SUPER_1_HAP3
+                ...  ...
+          1,004,000  SUPER_10_HAP3
+         19,604,499  bp total
+
+idChiSpeb1-pretext-to-tpf_Species2.hap4.1.primary
+         19,266,284  bp sequence (minus gaps)
+  Autosomes:
+    n = 10
+          2,514,895  SUPER_1_HAP4
+                ...  ...
+            973,636  SUPER_10_HAP4
+         19,266,284  bp total
+
+idChiSpeb1-pretext-to-tpf_Species2.1.falseduplicates
+          2,631,255  bp sequence (minus gaps)
+    n = 27
+            235,269  False_Duplicate_3
+                ...  ...
+             38,293  False_Duplicate_20
+          2,631,255  bp total
+
+Curation made 3 cuts in contigs, 10 breaks at gaps and 27 joins
+Assembly placed in chromosomes = 97.0%
+Interventions per Gbp = 81.961

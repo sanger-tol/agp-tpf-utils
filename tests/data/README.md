@@ -54,4 +54,17 @@ Test of `Target` tagging.
 
 Moth with a `Primary` tag set on `HAP1`.
 
+### [ilCycAnnu3](ilCycAnnu3)
 
+For testing re-curation of a previous PretextView map, parsing haplotype names
+from `SUPER_...` scaffold names.
+
+### [qqAraMarm1](qqAraMarm1)
+
+Assembly with scaffolds tagged with both `Painted` and `FalseDuplicate` tags,
+to test that they are sorted into the `.falseduplicates` output file.
+
+### [idChiSpeb1](idChiSpeb1)
+
+Multiple species test.  Chironomid fly co-sequenced with a tetraploid
+microsporidian fungus.

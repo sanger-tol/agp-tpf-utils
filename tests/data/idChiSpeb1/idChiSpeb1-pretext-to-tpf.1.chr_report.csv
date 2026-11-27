@@ -1,0 +1,9 @@
+"assembly","seq_name","chromosome","localised","pretext_scaffold","length","length_minus_gaps"
+"HAP1","SUPER_1_HAP1","1","true","Scaffold_1",56060947,56060447
+"HAP1","SUPER_2_HAP1","2","true","Scaffold_3",55921761,55921361
+"HAP1","SUPER_3_HAP1","3","true","Scaffold_5",48941059,48939759
+"HAP1","SUPER_4_HAP1","4","true","Scaffold_7",19361623,19361123
+"HAP2","SUPER_1_HAP2","1","true","Scaffold_2",56394686,56393986
+"HAP2","SUPER_2_HAP2","2","true","Scaffold_4",56009048,56008648
+"HAP2","SUPER_3_HAP2","3","true","Scaffold_6",49066648,49065948
+"HAP2","SUPER_4_HAP2","4","true","Scaffold_8",19175706,19175106

@@ -45,7 +45,7 @@ def test_parse_output_file():
     )
 
 
-def list_example_assemblies():
+def list_example_assemblies() -> list[Path]:
     data_dir = Path(__file__).parent / "data"
     return sorted(xd for xd in data_dir.iterdir() if xd.is_dir())
 
@@ -55,7 +55,7 @@ def dir_name(p: Path):
 
 
 @pytest.mark.parametrize("specimen_dir", list_example_assemblies(), ids=dir_name)
-def test_assembly(specimen_dir):
+def test_assembly(specimen_dir: Path):
     specimen = specimen_dir.name
     version = ""
     if m := re.search(r"_(\d+)$", specimen):
@@ -81,14 +81,31 @@ def test_assembly(specimen_dir):
         runner = CliRunner()
         result = runner.invoke(cli, args)
         assert result.exit_code == 0
-        for spec_path in specimen_dir.iterdir():
-            spec_file = spec_path.name
-            if spec_file in (input_tpf, pretext_agp) or spec_file.startswith("."):
-                # Skip the input and hidden files
-                continue
-            test_path = tmp_path / spec_file
-            print(f"Specimen dir file: {spec_file}")
-            assert test_path.exists()
+        compare_dirs(
+            specimen,
+            specimen_dir,
+            tmp_path,
+            {input_tpf, pretext_agp},
+        )
+
+
+def compare_dirs(
+    specimen: str,
+    spec_dir: Path,
+    test_dir: Path,
+    ignore: set[str],
+) -> None:
+    for spec_path in spec_dir.iterdir():
+        spec_file = spec_path.name
+        if spec_file in ignore or spec_file.startswith("."):
+            # Skip the input and hidden files
+            continue
+        test_path = test_dir / spec_file
+        print(f"Specimen dir file: {spec_file}")
+        assert test_path.exists()
+        if spec_path.is_dir():
+            compare_dirs(specimen, spec_path, test_path, ignore)
+        else:
             diff_files(specimen, spec_path, test_path)
 
 
