@@ -95,7 +95,7 @@ class FastaStream:
         line_length = self.line_length
         want = line_length
 
-        out.write(f">{scaffold.name}\n".encode())
+        out.write(f">{scaffold.name} | {scaffold.json_info()}\n".encode())
         for row in scaffold.rows:
             itr = (
                 default_fai.get_gap_iter(row, self.gap_character)

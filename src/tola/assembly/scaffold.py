@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import json
 from collections.abc import Generator
 
 from tola.assembly.fragment import Fragment, Junction
@@ -197,3 +198,63 @@ class Scaffold:
             prev = this
 
         return junctions
+
+    def json_info(self) -> str:
+        """
+        Header information for FASTA files submitted to the ENA.
+
+        Nuclear chromosomes:
+        ```json
+        {
+          "chromosome_name": "2",
+          "chromosome_type": "chromosome",
+          "chromosome_location": "Nucleus",
+          "description": "Chromosome 2",
+          "molecule_type": "genomic DNA",
+          "topology": "linear",
+        }
+        ```
+
+        Organelle chromosomes:
+        ```json
+        {
+          "chromosome_name": "MT",
+          "chromosome_type": "chromosome",
+          "chromosome_location": "Mitochondrion",
+          "description": "Chromosome MT",
+          "molecule_type": "genomic DNA",
+          "topology": "circular",
+        }
+        ```
+
+        Unplaced contigs:
+        ```json
+        {
+          "description": "Unplaced contig SCAFFOLD_116",
+          "molecule_type": "genomic DNA",
+          "topology": "linear",
+        }
+        ```
+        """
+        info = {}
+
+        if chr_name := self.chr_name:
+            info["chromosome_name"] = chr_name
+
+        if self.localised:
+            info["chromosome_type"] = "chromosome"
+            info["chromosome_location"] = self.location
+            chr_part = f" part {n}" if (n := self.cut_part) else ""
+            info["description"] = f"Chromosome {chr_name}{chr_part}"
+        else:
+            if chr_name:
+                info["description"] = (
+                    f"Chromosome {chr_name} unplaced contig {self.name}"
+                )
+            else:
+                info["description"] = f"Unplaced contig {self.name}"
+
+        info["molecule_type"] = "genomic DNA"
+        info["topology"] = "circular" if self.circular else "linear"
+
+        return json.dumps(info, separators=(",", ":"))
