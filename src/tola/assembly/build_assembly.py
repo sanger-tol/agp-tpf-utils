@@ -548,10 +548,19 @@ class BuildAssembly(Assembly):
         Add mitochondrial and chloroplast genomes to the first
         ("Hap1" or "Primary") assembly and haplotigs to the "Haplotig"
         assembly.
+
+        Any `Scaffold`s added are also added to the input assembly, so that
+        stats such as breaks and joins, which are based on juctions between
+        `Fragment`s, are correct.
         """
         asm_yaml = self.assembly_yaml
         if not asm_yaml:
             return
+
+        input_asm = self.assembly_stats.input_assembly
+        if not input_asm:
+            msg = "No input_assembly attached to AssemblyStats"
+            raise ValueError(msg)
 
         # Get the "primary" assembly of the set
         _, first_asm = assemblies.main_assembly()
@@ -559,10 +568,20 @@ class BuildAssembly(Assembly):
         # Any scaffolds in the organelle assemblies are added regardless of
         # their length
         if mito := asm_yaml.mitochondrial_assembly:
-            first_asm.scaffolds.extend(mito.scaffolds)
+            for scffld in mito.scaffolds:
+                first_asm.add_scaffold(scffld)
+                input_asm.add_scaffold(scffld)
         if pltd := asm_yaml.chloroplast_assembly:
-            first_asm.scaffolds.extend(pltd.scaffolds)
-        if haplotigs := asm_yaml.haplotigs_assembly:
+            for scffld in pltd.scaffolds:
+                input_asm.add_scaffold(scffld)
+                first_asm.add_scaffold(scffld)
+
+        # If there's an `Assembly` under the `None` key, then this is a single
+        # haplotype map, rather than a combined-for-curation "Hap1" + "Hap2"
+        # map with or without a "Primary" tag added, and the original
+        # haplotigs scaffolds from the draft assembly need to be subsumed
+        # into an `Assembly` with any "Haplotig" tagged scaffolds.
+        if None in assemblies and (haplotigs := asm_yaml.haplotigs_assembly):
             hap_asm = self.get_or_create_assembly(assemblies, "Haplotig", True)
             for scffld in haplotigs.scaffolds:
                 # Send any scaffolds which are too short to the "Short" assembly
@@ -571,4 +590,5 @@ class BuildAssembly(Assembly):
                         assemblies, "Short", False
                     ).saffolds.append(scffld)
                 else:
-                    hap_asm.scaffolds.append(scffld)
+                    hap_asm.add_scaffold(scffld)
+                    input_asm.add_scaffold(scffld)

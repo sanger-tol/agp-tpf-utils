@@ -455,14 +455,19 @@ class AssemblyStats:
     def check_for_large_haplotigs(
         self,
         species_tag: str | None,
-        hap_asm: AssemblySet,
+        asm_set: AssemblySet,
     ) -> list[str] | None:
-        htigs = hap_asm.get("Haplotig")
+        """
+        Check that chromosomes haven't accidentally been tagged
+        with "Haplotig" in `PretextView`.  Will not detect if the shortest
+        chromosome has been tagged "Haplotig"!
+        """
+        htigs = asm_set.get("Haplotig")
         if not htigs:
             return None
 
         shortest = None
-        for hap, asm in hap_asm.items():
+        for hap, asm in asm_set.items():
             if hap == "Haplotig":
                 continue
             ranked_names_lengths = self.get_assembly_scaffold_lengths(
@@ -483,6 +488,10 @@ class AssemblyStats:
             species_tag, "Haplotig", htigs
         )[4]
         for ht in htigs.scaffolds:
+            if ht.rank != 4:
+                # Scaffold from draft assembly haplotigs file, not one tagged
+                # in the `PretextView` map.
+                continue
             ht_len = ht_names_lengths[ht.name]
             if ht_len > shortest:
                 msg_list.append(
